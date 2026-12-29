@@ -1,0 +1,39 @@
+#  ❣❣❣  DO NOT EDIT  ❣  THIS FILE IS AUTOMATICALLY SYNCED  ❣  DO NOT EDIT  ❣❣❣
+
+name: Semantic PR title
+
+# a new push to a pull request, or a new title, cancels the check of the one before, which no
+# longer matters and would otherwise wait for one of our few runners
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+on:
+    pull_request:
+        types: [opened, edited, synchronize, reopened]
+
+jobs:
+    validate:
+        name: Validate PR title
+        # GitHub-hosted minutes are free for public repositories, but private ones share a
+        # monthly quota that bills every job as at least a minute, so our private repositories
+        # use our runners. other organizations keep GitHub’s, since they may have none
+        runs-on: >-
+            ${{
+                github.repository_owner == 'rarestype' &&
+                github.event.repository.private &&
+                'self-hosted' || 'ubuntu-latest'
+            }}
+        steps:
+            -   name: 🌟 Check format 🌟
+                env:
+                    TITLE: ${{ github.event.pull_request.title }}
+                run: |
+                    if [[ ! "$TITLE" =~ ^\[(major|minor|patch|none)\]:\ .+ ]]; then
+                        echo "::error::Invalid PR title format!"
+                        echo "Expected format: '[type]: description'"
+                        echo "Valid types: major, minor, patch, none"
+                        echo "Example: '[patch]: blah blah blah'"
+                        exit 1
+                    fi
+                    echo "💘 PR title is valid!"
